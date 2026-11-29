@@ -380,3 +380,12 @@ kbd { font-family: var(--tt-mono); font-size: .8em; padding: .05rem .35rem; bord
 .gb-remove { background: var(--tt-danger-soft); border-radius: var(--tt-radius); padding: .7rem .9rem; margin: .8rem 0 0; font-size: .9rem; }
 .gb-remove p { margin: 0 0 .6rem; }
 .gb-remove .gb-dialog-actions { margin: 0; }
+
+/* A job finished while its dialog was closed. */
+.gb-job-notice { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; display: flex; align-items: center; gap: .6rem;
+    max-width: min(34rem, calc(100vw - 2rem)); padding: .6rem .8rem; background: var(--tt-card);
+    border: 1px solid var(--tt-green-line); border-left: 4px solid var(--tt-green); border-radius: var(--tt-radius);
+    box-shadow: var(--tt-shadow-lg); font-size: .9rem; }
+.gb-job-notice[hidden] { display: none; }
+.gb-job-notice.failed { border-color: var(--tt-danger-soft); border-left-color: var(--tt-danger); }
+#job-notice-text { flex: 1; }

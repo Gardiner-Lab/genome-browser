@@ -9,6 +9,27 @@ and the project uses [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-29
+
+### Fixed
+- **Opening the browser could draw it twice**, one above the other: clicking Open in browser twice, or going
+  Back while it loaded, started a second without stopping the first. The later one now wins.
+- **The browser opened on an empty page** when its tracks were chosen from the foot of a long list: the page
+  stayed scrolled down there, below it. Each page now starts at the top.
+- **Leaving the browser with Back lost the last change** (a move, a track removed) when it came within a
+  second of the last; it is saved on the way out.
+- **Going back to the choices could tick the tracks the browser had before**, and lose the heights and
+  colours just set, when the server's answer to saving the view came after the list was drawn.
+
+### Changed
+- **Start at takes a gene**: its name, symbol or alias (FLC, AT5G10140), found in the genome's own
+  annotation as the browser's search box finds it; and a sequence's name in any case ("chr1" for Chr1), as
+  the browser takes it, rather than refusing it with "did you mean Chr1?".
+- **An analysis, or marking a sequence, that finishes with its dialog closed says so** in the corner, with
+  Show to see the result. The dialog says one can close it and keep browsing, but it then finished without a
+  word. Reopening the dialog while one is still running says so, and waits for it rather than starting a
+  second beside it.
+
 ## [0.15.2] - 2026-11-15
 
 ### Fixed

@@ -155,6 +155,8 @@
         el('view').hidden = true;
         el('choose').hidden = false;
         el('crumb').hidden = true;
+        // The choices start at the top, not where the browser's page was scrolled to.
+        window.scrollTo(0, 0);
         document.title = 'Genome Browser · Trellis Tools';
         el('genome-list').replaceChildren(make('p', { class: 'gb-loading', text: 'Loading genomes…' }));
         getJSON(API + '/genomes').then(function (genomes) {
@@ -508,34 +510,58 @@
             : n + ' track' + (n === 1 ? '' : 's') + ' selected.';
     }
 
-    // Checks a typed locus against the genome's chromosomes before opening, so a
-    // typo is caught here rather than as an empty browser.
-    function checkLocus(text) {
+    // Where to start, from what was typed: a sequence's name in any case ("chr1" is Chr1, as the browser's own
+    // box takes it), a region on one, or a gene's name, symbol or alias, looked up in the genome's annotation as
+    // the browser's search box does. Checked before opening, so a typo is caught here rather than as an empty
+    // browser. Resolves {locus} or {error}.
+    function resolveLocus(text) {
         var chroms = (state.detail && state.detail.chromosomes) || [];
-        if (!text) { return null; }
-        var name = text.split(':')[0].trim();
-        if (chroms.some(function (c) { return c.name === name; })) { return null; }
+        if (!text) { return Promise.resolve({ locus: '' }); }
+        var cut = text.indexOf(':');
+        var name = (cut < 0 ? text : text.slice(0, cut)).trim();
+        var rest = cut < 0 ? '' : text.slice(cut);
+        if (chroms.some(function (c) { return c.name === name; })) { return Promise.resolve({ locus: name + rest }); }
         var lower = name.toLowerCase();
-        var near = chroms.find(function (c) { return c.name.toLowerCase() === lower; });
-        return 'There is no sequence called "' + name + '" in this genome' +
-            (near ? ' (did you mean ' + near.name + '?)' : '') + '. Pick one below.';
+        var same = chroms.find(function (c) { return c.name.toLowerCase() === lower; });
+        if (same) { return Promise.resolve({ locus: same.name + rest }); }
+        var missing = { error: 'There is no sequence ' + (cut < 0 ? 'or gene ' : '') + 'called "' + name
+            + '" in this genome. Pick a sequence below, or type a gene’s name.' };
+        if (cut >= 0) { return Promise.resolve(missing); }
+        return getJSON(API + '/genomes/' + encodeURIComponent(state.genome.id) + '/feature-search?name='
+                       + encodeURIComponent(name))
+            .then(function (found) {
+                var f = found && found[0];
+                if (!f) { return missing; }
+                var pad = Math.max(20, Math.round((f.end - f.start) * 0.1));
+                return { locus: f.chromosome + ':' + Math.max(1, f.start + 1 - pad).toLocaleString('en-US') + '-'
+                    + (f.end + pad).toLocaleString('en-US') };
+            })
+            .catch(function () { return missing; });
     }
 
     function openFromChoice() {
         if (!state.genome) { return; }
-        var locus = el('locus').value.trim();
-        var problem = checkLocus(locus);
-        if (problem) {
-            el('locus-error').textContent = problem;
-            el('locus-error').hidden = false;
-            el('locus').focus();
-            return;
-        }
+        var button = el('open-row').querySelector('button[type=submit]');
+        button.disabled = true;
+        resolveLocus(el('locus').value.trim()).then(function (where) {
+            button.disabled = false;
+            if (where.error) {
+                el('locus-error').textContent = where.error;
+                el('locus-error').hidden = false;
+                el('locus').focus();
+                return;
+            }
+            openChosen(where.locus);
+        });
+    }
+
+    function openChosen(locus) {
         var order = sortedTracks(state.tracks).map(function (t) { return t.id; }).filter(function (id) { return state.selected.has(id); });
         history.pushState({ genome: state.genome.id }, '', PREFIX + '/?genome=' + encodeURIComponent(state.genome.id));
         // Save first, so the view reopens the same way and the URL is enough;
         // each track's settings (height, colour...) are kept as they were.
-        var options = (state.view && state.view.options) || {};
+        var options = state.lastOptions && state.lastOptions.genome === state.genome.id
+            ? state.lastOptions.options : (state.view && state.view.options) || {};
         postJSON(API + '/view', { genome_id: state.genome.id, locus: locus || null, enabled: order, options: options })
             .catch(function () { return null; })
             .then(function () { openBrowser(state.genome.id, { locus: locus, enabled: order, options: options }); });
@@ -586,8 +612,14 @@
 
     function openBrowser(genomeId, chosen) {
         closeBrowser();
+        // Which opening this is: a second (Open in browser clicked twice, or Back while it loads) makes the
+        // first stale, and a stale one stops before drawing. Both drew, two browsers one above the other.
+        var seq = state.openSeq;
         el('choose').hidden = true;
         el('view').hidden = false;
+        // Opened from the foot of a long track list, the page stayed scrolled down there, below the browser,
+        // and showed an empty page.
+        window.scrollTo(0, 0);
         // The first time, the controls are shown until dismissed.
         if (state.firstControls) { showControls(true); }
         el('igv-container').replaceChildren();
@@ -599,6 +631,7 @@
             getJSON(API + '/genomes/' + encodeURIComponent(genomeId) + '/tracks'),
             chosen ? Promise.resolve(chosen) : getJSON(API + '/view?genome_id=' + encodeURIComponent(genomeId))
         ]).then(function (results) {
+            if (seq !== state.openSeq) { return; }
             state.genomes = results[0];
             var genome = state.genomes.find(function (g) { return g.id === genomeId; });
             if (!genome) { throw new Error('This genome does not exist, or you cannot see it.'); }
@@ -643,6 +676,10 @@
             };
             if (view.locus) { options.locus = view.locus; }
             return igv.createBrowser(el('igv-container'), options).then(function (browser) {
+                if (seq !== state.openSeq) {
+                    try { igv.removeBrowser(browser); } catch (e) { /* already gone */ }
+                    return;
+                }
                 state.browser = browser;
                 window.__genomeBrowser = browser;
                 browser.on('locuschange', scheduleSave);
@@ -664,6 +701,7 @@
                 });
             });
         }).catch(function (err) {
+            if (seq !== state.openSeq) { return; }
             el('igv-container').replaceChildren(make('div', { class: 'gb-empty' }, [
                 make('strong', { text: 'The browser could not open. ' }),
                 document.createTextNode(err && err.message ? err.message : String(err))
@@ -672,11 +710,18 @@
     }
 
     function closeBrowser() {
+        state.openSeq = (state.openSeq || 0) + 1;
         setSelection(null);
         setSelectMode(false);
         showTrackPanel(false);
         state.panelChecked = new Set();
-        if (state.saveTimer) { clearTimeout(state.saveTimer); state.saveTimer = null; }
+        // A change not saved yet (the last move, a track just removed) is saved now, not dropped: leaving by
+        // the browser's Back button lost it.
+        if (state.saveTimer) {
+            clearTimeout(state.saveTimer);
+            state.saveTimer = null;
+            saveView();
+        }
         if (state.browser && typeof igv !== 'undefined' && igv.removeBrowser) {
             try { igv.removeBrowser(state.browser); } catch (e) { /* already gone */ }
         }
@@ -736,10 +781,15 @@
         var enabled = tracks.map(function (t) { return t.config.trellisId; });
         var options = {};
         tracks.forEach(function (t) { options[t.config.trellisId] = trackSettings(t); });
+        // At once, not when the server answers: "Change genome or tracks" lists the tracks straight after, and
+        // ticked those the browser had before a track was removed there whenever the answer came second.
+        state.selected = new Set(enabled);
+        // Likewise each track's height and colour, which the list would otherwise reopen from the view read
+        // from the server alongside this save, and could be the one from before it.
+        state.lastOptions = { genome: state.genome.id, options: options };
         postJSON(API + '/view', { genome_id: state.genome.id, locus: locus || null, enabled: enabled, options: options })
             .then(function () {
                 el('saved').textContent = 'View saved';
-                state.selected = new Set(enabled);
                 el('view-hint').textContent = state.genome.assembly_id + ' · ' + enabled.length + ' track' + (enabled.length === 1 ? '' : 's');
             })
             .catch(function () { el('saved').textContent = 'Not saved'; });
@@ -2045,7 +2095,10 @@
             : 'Nothing is selected: select a region in the browser first (Shift + drag, or type it).';
         showAnalyseFields();
         loadFeatureTypes();
-        el('analyse-run').disabled = false;
+        // Reopened while one is still working: it carries on, and says so within a few seconds; Draw waits for
+        // it, rather than starting a second beside it whose result the first would overwrite.
+        el('analyse-run').disabled = !!state.analyseJob;
+        if (state.analyseJob) { el('analyse-status').textContent = 'Still working on the last one…'; }
         el('analyse-dialog').showModal();
     }
 
@@ -2168,6 +2221,7 @@
     // Asks after a job every few seconds until it is done, saying how long it has taken.
     function watchAnalysis(id, since) {
         var form = el('analyse-form');
+        state.analyseJob = id;
         getJSON(API + '/analyses/' + encodeURIComponent(id)).then(function (job) {
             var secs = Math.round((Date.now() - since) / 1000);
             var took = secs < 90 ? secs + ' s' : Math.round(secs / 60) + ' min';
@@ -2179,17 +2233,47 @@
                 return;
             }
             el('analyse-run').disabled = false;
+            state.analyseJob = null;
+            // Closed to keep browsing, as the dialog says one can: it finished out of sight, and said nothing.
+            // Now it says so, and the result waits to be asked for rather than springing open over the page.
+            var away = !el('analyse-dialog').open;
+            var label = ANALYSES[job.kind] ? ANALYSES[job.kind].label : 'an analysis';
             if (job.state === 'failed') {
                 el('analyse-status').textContent = '';
                 formError(form, [job.error || 'It failed.']);
+                if (away) { jobNotice('Failed: ' + label, function () { showJob(job); }, true); }
                 return;
             }
             el('analyse-status').textContent = 'Done in ' + took + '.';
+            if (away) { jobNotice('Finished: ' + label, function () { showJob(job); }); return; }
             showAnalysisResult(job);
         }).catch(function (err) {
             el('analyse-run').disabled = false;
+            state.analyseJob = null;
             formError(form, ['Lost track of it: ' + err.message]);
         });
+    }
+
+    // A finished job asked for from its notice: here, if its genome is open; else as its link from My jobs opens it.
+    function showJob(job) {
+        if (state.browser && state.genome && state.genome.id === job.genome_id && !el('view').hidden) {
+            state.analyseKind = job.kind;
+            openAnalyseDialog();
+            if (job.state === 'failed') { formError(el('analyse-form'), [job.error || 'It failed.']); return; }
+            el('analyse-status').textContent = 'Finished.';
+            showAnalysisResult(job);
+            return;
+        }
+        history.pushState({}, '', PREFIX + '/?job=' + encodeURIComponent(job.id));
+        openJob(job.id);
+    }
+
+    // The corner notice for a job that finished while its dialog was closed.
+    function jobNotice(text, onShow, failed) {
+        el('job-notice-text').textContent = text;
+        el('job-notice').classList.toggle('failed', !!failed);
+        state.jobNoticeShow = onShow;
+        el('job-notice').hidden = false;
     }
 
     function analysisFile(job, name) {
@@ -3248,8 +3332,9 @@
         el('motif-owner').textContent = state.genome.suite && state.me && state.me.is_admin
             ? 'As an administrator, your tracks on a suite genome are shared with everyone.'
             : ownerNote();
-        el('motif-summary').hidden = true;
-        el('motif-go').disabled = false;
+        // Reopened while a search is still going: it carries on and says how it is doing; a second waits for it.
+        el('motif-summary').hidden = !state.motifJob;
+        el('motif-go').disabled = !!state.motifJob;
         fillExperimentNames();
         el('motif-dialog').showModal();
         el('motif-name').focus();
@@ -3280,6 +3365,7 @@
             // Too much work to answer at once: it went to the worker's queue, so wait on it there.
             if (body && body.queued) {
                 el('motif-summary').textContent = body.message;
+                state.motifJob = { genome: state.genome.id, name: name };
                 watchMotif(body.job_id, Date.now(), body.estimate_seconds || 0);
                 return null;
             }
@@ -3331,16 +3417,31 @@
                 return;
             }
             el('motif-go').disabled = false;
+            var job0 = state.motifJob || {};
+            state.motifJob = null;
+            var away = !el('motif-dialog').open;
             if (job.state === 'failed') {
                 el('motif-summary').hidden = true;
                 formError(form, [job.error || 'It failed.']);
+                if (away) { jobNotice('Marking “' + (job0.name || 'the sequences') + '”: it failed.', openMotifDialog, true); }
                 return;
             }
             el('motif-dialog').close();
+            el('motif-summary').hidden = true;
             el('motif-sequences').value = '';
             el('motif-name').value = '';
-            showMarked(job.result || {});
+            var result = job.result || {};
+            // The list it joins is the genome's it was marked on, not whichever is chosen now.
+            if (state.genome && state.genome.id === job0.genome) { showMarked(result); }
+            if (away && result.id) {
+                jobNotice('Marked ' + (result.found || 0) + ' place' + (result.found === 1 ? '' : 's') + ' for “'
+                    + (job0.name || result.name || 'the sequences') + '”.', function () {
+                    history.pushState({}, '', PREFIX + '/?track=' + encodeURIComponent(result.id));
+                    openTrack(result.id);
+                });
+            }
         }).catch(function (err) {
+            state.motifJob = null;
             el('motif-go').disabled = false;
             el('motif-summary').hidden = true;
             formError(form, ['Lost track of it: ' + err.message]);
@@ -3763,6 +3864,11 @@
     }, true);
     el('igv-container').addEventListener('mousedown', onMouseDownCapture, true);
     el('select-mode').addEventListener('click', function () { setSelectMode(!state.selectMode); });
+    el('job-notice-show').addEventListener('click', function () {
+        el('job-notice').hidden = true;
+        if (state.jobNoticeShow) { state.jobNoticeShow(); }
+    });
+    el('job-notice-close').addEventListener('click', function () { el('job-notice').hidden = true; });
     el('analyse-pair-add').addEventListener('click', function () {
         if (el('analyse-pairs').children.length < 12) { addPairRow(); }
     });

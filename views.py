@@ -566,7 +566,7 @@ def _browser_html(static_prefix: str) -> str:
         <div class="gb-step-head">
           <span class="gb-step-num" aria-hidden="true">3</span>
           <h2 id="step-locus-title">Start at</h2>
-          <span class="gb-hint">a chromosome, or a region such as Chr1:3,600-9,000</span>
+          <span class="gb-hint">a chromosome, a gene, or a region such as Chr1:3,600-9,000</span>
         </div>
         <div class="gb-locus">
           <input id="locus" name="locus" type="text" autocomplete="off" spellcheck="false"
@@ -1216,6 +1216,13 @@ def _browser_html(static_prefix: str) -> str:
       </div>
     </form>
   </dialog>
+
+  <!-- A job that finished while its dialog was closed says so here, with a way to see it. -->
+  <div id="job-notice" class="gb-job-notice" role="status" hidden>
+    <span id="job-notice-text"></span>
+    <button type="button" class="tt-btn primary" id="job-notice-show">Show</button>
+    <button type="button" class="gb-link" id="job-notice-close" aria-label="Dismiss">Dismiss</button>
+  </div>
 
   <script src="{static}/igv.min.js"
           onerror="document.getElementById('vendor-note').hidden = false;"></script>
