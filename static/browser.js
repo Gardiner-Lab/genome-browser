@@ -640,10 +640,12 @@
             var view = results[2] || {};
             // Never opened: go to the landing page with it chosen instead.
             if (!chosen && !view.updated_at) {
+                forgetOpen();
                 history.replaceState({}, '', PREFIX + '/');
                 showChoose(genomeId, false);
                 return;
             }
+            rememberOpen(genome.id);
             var byId = {};
             state.tracks.forEach(function (t) { byId[t.id] = t; });
             var enabled = (view.enabled || []).filter(function (id) { return byId[id]; });
@@ -702,6 +704,7 @@
             });
         }).catch(function (err) {
             if (seq !== state.openSeq) { return; }
+            forgetOpen();     // reopening it would only fail again
             el('igv-container').replaceChildren(make('div', { class: 'gb-empty' }, [
                 make('strong', { text: 'The browser could not open. ' }),
                 document.createTextNode(err && err.message ? err.message : String(err))
@@ -3602,8 +3605,23 @@
         var genome = params.get('genome');
         var track = params.get('track');
         var job = params.get('job');
-        if (job) { openJob(job); } else if (track && !genome) { openTrack(track); } else if (genome) { openBrowser(genome, null); } else { showChoose(null, true); }
+        // The page with nothing asked for reopens the genome this tab last had open, as it was left; the
+        // choices come back with "Change genome or tracks", or in a new tab. Going Forward to the choices
+        // after that button shows them again (the entry it made is marked), rather than the browser.
+        var kept = (genome || track || job || (history.state && history.state.choose)) ? null : openInThisTab();
+        if (job) { openJob(job); } else if (track && !genome) { openTrack(track); } else if (genome) { openBrowser(genome, null); }
+        else if (kept) {
+            history.replaceState({ genome: kept }, '', PREFIX + '/?genome=' + encodeURIComponent(kept));
+            openBrowser(kept, null);
+        } else { showChoose(null, true); }
     }
+
+    // The genome open in this tab: sessionStorage is the tab's own, kept through reloads and the suite's
+    // other pages, and a new tab starts without it.
+    var OPEN_KEY = 'gb-open-genome';
+    function openInThisTab() { try { return sessionStorage.getItem(OPEN_KEY); } catch (e) { return null; } }
+    function rememberOpen(id) { try { sessionStorage.setItem(OPEN_KEY, id); } catch (e) { /* private window: not kept */ } }
+    function forgetOpen() { try { sessionStorage.removeItem(OPEN_KEY); } catch (e) { /* nothing kept */ } }
 
     // A link to a finished analysis (from My jobs on the dashboard): its genome opens as the member
     // last had it, and the result is shown as the Analyse panel shows it when it finishes.
@@ -3724,7 +3742,8 @@
             el('locus').value = currentLocus(state.browser);
             saveView();
         }
-        history.pushState({}, '', PREFIX + '/');
+        forgetOpen();
+        history.pushState({ choose: true }, '', PREFIX + '/');
         showChoose(id, true);
     });
     window.addEventListener('popstate', route);

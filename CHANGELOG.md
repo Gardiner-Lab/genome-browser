@@ -9,6 +9,13 @@ and the project uses [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-08
+
+### Changed
+- **Coming back to the Genome Browser reopens the genome this tab had open**, where it was left with its
+  tracks, instead of the page of choices: from the landing page, another tool, or a reload. "Change genome
+  or tracks" goes back to the choices (and Forward to them stays there); a new tab starts with them.
+
 ## [0.16.0] - 2026-11-29
 
 ### Fixed

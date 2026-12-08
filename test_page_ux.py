@@ -54,3 +54,17 @@ def test_a_job_finishing_with_its_dialog_closed_says_so(watch, dialog):
 def test_reopening_a_dialog_while_its_job_runs_does_not_start_a_second():
     assert "el('analyse-run').disabled = !!state.analyseJob" in body('openAnalyseDialog')
     assert "el('motif-go').disabled = !!state.motifJob" in body('openMotifDialog')
+
+
+def test_the_page_reopens_the_genome_this_tab_had_open():
+    # Coming back to /genome/ in the same tab sent people to the choices again; it reopens the genome instead.
+    routing = body('route')
+    assert 'openInThisTab()' in routing
+    assert 'history.state && history.state.choose' in routing     # Forward to the choices still shows them
+    assert 'sessionStorage' in body('openInThisTab')              # the tab's own: a new tab starts at the choices
+    opening = body('openBrowser')
+    assert 'rememberOpen(genome.id)' in opening
+    assert opening.count('forgetOpen()') == 2                    # never opened, and could not open
+    change = JS[JS.index("el('change').addEventListener"):]
+    change = change[:change.index('});')]
+    assert 'forgetOpen()' in change and "pushState({ choose: true }" in change
