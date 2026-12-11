@@ -8,9 +8,9 @@ The image carries the two files compressed (BUNDLED_DIR, /opt/bundled; see the D
 
 On its first start on a genome-data volume, the worker (worker.py) adds them as the suite's
 reference genome, seen by every lab (and by the teaching demo), with Araport11 as a suite track
-on it: exactly what an administrator gets by uploading them with "suite reference". After that it
+on it: exactly what a lab admin gets by uploading them with "suite reference". After that it
 does nothing: an installation that has a suite TAIR10 already (uploaded by hand, as before this
-shipped) keeps its own, and one whose administrator deleted it is not given it back
+shipped) keeps its own, and one that deleted it is not given it back
 (the 'bundled.araport11' mark in the settings table).
 
 Set GENOME_BUNDLED_ARAPORT11=0 to not add it. TAIR's data is CC BY 4.0: see NOTICE.

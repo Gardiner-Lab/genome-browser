@@ -129,7 +129,6 @@ import sqlite3                                                  # noqa: E402
 
 import app as app_module                                        # noqa: E402
 import db                                                       # noqa: E402
-import identity                                                 # noqa: E402
 import labs_reader                                              # noqa: E402
 import serving                                                  # noqa: E402
 
@@ -165,7 +164,6 @@ def genome(tmp_path, monkeypatch):
     monkeypatch.setattr(labs_reader, 'current_lab', lambda u: 'labA' if u == 'alice' else None)
     monkeypatch.setattr(labs_reader, 'chair_group_of', lambda lab: None)
     monkeypatch.setattr(labs_reader, 'labs_in_chair_group', lambda g: [])
-    monkeypatch.setattr(identity, 'is_admin', lambda u: False)
     return {'client': application.test_client(), 'id': genome_id, 'data_root': data_root}
 
 

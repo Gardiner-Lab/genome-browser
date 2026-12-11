@@ -9,6 +9,19 @@ and the project uses [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **The suite administrator has no extra rights in the Genome Browser.** That account is for managing
+  accounts and labs in the suite portal. Here it sees and changes only what any account would: its own
+  uploads, what is shared with it, the suite's reference genomes, and in each lab it belongs to, what its
+  role there allows. It no longer sees, changes or removes other labs' tracks, or sees every lab's Seed Bank
+  lines when tagging.
+- **Suite reference genomes are added by lab admins.** A lab admin of any lab ticks *Share with everyone in
+  the suite* when adding a genome, as only the administrator could before. Lab admins in the teaching demo
+  cannot, as everyone would see it.
+- **Suite tracks are chosen, not automatic.** On a suite reference genome a lab admin's tracks belong to their
+  lab like anyone's, unless they tick *Share with everyone in the suite* when adding tracks or marking a
+  sequence. A suite track's details are changed, and the track removed, by a lab admin of any lab.
+
 ## [0.17.0] - 2026-12-08
 
 ### Changed

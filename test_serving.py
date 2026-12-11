@@ -14,7 +14,6 @@ import subprocess
 import pytest
 
 import app as app_module
-import identity
 import labs_reader
 import serving
 
@@ -41,7 +40,6 @@ def served(tmp_path, monkeypatch):
     application = app_module.create_app(Config())
     application.config['TESTING'] = True
     labs = {'alice': 'labA', 'bob': 'labB'}
-    monkeypatch.setattr(identity, 'is_admin', lambda u: False)
     monkeypatch.setattr(
         labs_reader, 'labs_of',
         lambda u: [{'lab_id': labs[u], 'lab': labs[u], 'role': 'member'}]

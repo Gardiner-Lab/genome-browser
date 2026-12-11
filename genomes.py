@@ -33,7 +33,7 @@ Endpoints (all relative to the stripped ``/genome`` mount):
   Genome_Visibility (the Owner_Lab's chair group, else owner-lab-only). Rejects
   an oversize file, an invalid FASTA (with the reason), and an assembly id that
   already exists in the same Owner_Lab. (Requirements 2.3, 2.4, 2.5, 2.6, 2.8,
-  2.9, 12.1, 12.2) An administrator may send ``suite_reference=true`` to make
+  2.9, 12.1, 12.2) A lab admin may send ``suite_reference=true`` to make
   a suite reference instead: owned by no lab, visible to every member.
 - ``POST /api/genomes/<id>/share`` — share the genome with a whole chair group.
   Only a member of the Owner_Lab may change sharing (403 otherwise, nothing
@@ -131,6 +131,16 @@ def register_genomes(app: Flask) -> None:
             conn.close()
         return jsonify(genomes)
 
+    @app.route('/api/me')
+    def my_rights():
+        """
+        What the signed-in member may do beyond their own lab's things, for the
+        page to offer it: ``{"suite_references": bool}`` (a lab admin of any lab
+        adds suite reference genomes and suite tracks).
+        """
+        member = identity.require_member()
+        return jsonify({'suite_references': access.may_manage_suite(member)})
+
     @app.route('/api/genomes', methods=['POST'])
     def upload_genome():
         """
@@ -153,13 +163,13 @@ def register_genomes(app: Flask) -> None:
         """
         member = identity.require_member()
 
-        # A suite reference belongs to the whole suite, not a lab, and only an
-        # administrator may make one; it needs no lab of the uploader's.
+        # A suite reference belongs to the whole suite, not a lab, and only a
+        # lab admin (of any lab) may make one; being the suite administrator does not count.
         suite_reference = _truthy(request.form.get('suite_reference'))
         if suite_reference:
-            if not identity.is_admin(member):
+            if not access.may_manage_suite(member):
                 return jsonify({
-                    'error': 'Only an administrator can add a suite '
+                    'error': 'Only a lab admin can add a suite '
                              'reference genome.'}), 403
             owner_lab = access.SUITE_OWNER
         else:
@@ -340,7 +350,7 @@ def register_genomes(app: Flask) -> None:
                  'citation': row['citation'], 'doi': row['doi'], 'geo': row['geo'],
                  # Coverage or methylation: how the analyses measure it (signal_kind.py).
                  'signal': signal_kind.ensure(conn, row) if row['type'] == 'bigwig' else None,
-                 'can_change': access.is_owner_lab_member(member, row['owner_lab']) or identity.is_admin(member),
+                 'can_change': access.may_change(member, row['owner_lab']),
                  # The name it downloads as (Export), which the code to regenerate a figure uses.
                  'export_name': _export_filename(row['name'], row['type'], row['file_path'] or '')}
                 for row in rows

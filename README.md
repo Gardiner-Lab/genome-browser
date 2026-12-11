@@ -27,11 +27,13 @@ browser.
   stock. A line or plant tag feeds that line's family tree in the Seed Bank; the shape of that data
   is set out in [`CONTRACT_seed_stock_tags.md`](CONTRACT_seed_stock_tags.md).
 - **Who sees what** follows the suite: a genome defaults to its owner lab's chair group, a track to
-  its owner lab, and either can be shared further by a member of the owner lab. Administrators see
-  all.
-- **Suite reference genomes** belong to the whole suite rather than a lab. An administrator uploads
-  one with `suite_reference=true`, and every member sees it, along with the tracks an
-  administrator adds to it.
+  its owner lab, and either can be shared further by a member of the owner lab. The suite
+  administrator has no extra rights here: that account manages accounts and labs in the portal,
+  and otherwise has only what its own labs and lab roles give it.
+- **Suite reference genomes** belong to the whole suite rather than a lab. A lab admin (of any lab)
+  uploads one with `suite_reference=true`, and every member sees it, along with the suite tracks a
+  lab admin adds to it (`suite_track=true`). Changing or removing a suite track is also a lab
+  admin's.
 
 ## Running it
 
@@ -76,7 +78,7 @@ Genomics Viewer (IGV)", *Bioinformatics*, [doi:10.1093/bioinformatics/btac830][i
 
 On its first start the worker adds **Arabidopsis thaliana TAIR10** with the **Araport11** genes and
 transposons (2025-08-13) as the suite's reference genome, seen by every lab (`bundled.py`). An
-installation with a suite TAIR10 already keeps its own; one whose administrator deletes it is not
+installation with a suite TAIR10 already keeps its own; one that deletes it is not
 given it back; `GENOME_BUNDLED_ARAPORT11=0` leaves it out. The image downloads the two files at
 build time from this repository's [`data-araport11` release][data], checked against SHA-256s pinned
 in the `Dockerfile`.

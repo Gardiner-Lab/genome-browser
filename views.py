@@ -1136,6 +1136,10 @@ def _browser_html(static_prefix: str) -> str:
     <form method="dialog" id="motif-form" novalidate>
       <h2 id="motif-dialog-title">Mark a sequence</h2>
       <p class="gb-hint">On <strong id="motif-genome-name"></strong>. <span id="motif-owner"></span></p>
+      <label class="gb-check" id="motif-suite-row" hidden>
+        <input id="motif-suite" type="checkbox">
+        <span>Share with everyone in the suite (a suite track, owned by no lab)</span>
+      </label>
       <p class="gb-hint">Looks for the sequence everywhere on the genome, on both strands, and keeps what it
         finds as a track of its own: a way to show guides, primers and anything else the gene annotation does
         not name. It finds the sequence exactly as written, so a guide's near-matches are not marked.</p>
@@ -1177,6 +1181,10 @@ def _browser_html(static_prefix: str) -> str:
     <form method="dialog" id="track-form" novalidate>
       <h2 id="track-dialog-title">Add tracks</h2>
       <p class="gb-hint">To <strong id="track-genome-name"></strong>. <span id="track-owner"></span></p>
+      <label class="gb-check" id="track-suite-row" hidden>
+        <input id="track-suite" type="checkbox">
+        <span>Share with everyone in the suite (suite tracks, owned by no lab)</span>
+      </label>
       <div class="gb-drop" id="track-drop">
         <input type="file" id="track-files" multiple hidden
                accept=".gff,.gff3,.bed,.bedpe,.bw,.bigwig,.bam,.wig,.wiggle,.bedgraph,.bg,.gz">

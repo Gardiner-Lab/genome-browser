@@ -309,7 +309,7 @@ def main() -> None:
             added = bundled.seed(conn, config.data_root)
             if added:
                 print(f'[genome-worker] added the bundled TAIR10 / Araport11 genome ({added}).', flush=True)
-        except Exception as exc:  # never stop the worker over it; an administrator can upload it
+        except Exception as exc:  # never stop the worker over it; a lab admin can upload it
             print(f'[genome-worker] could not add the bundled genome: {exc}', flush=True)
         # Coverage tracks added before methylation tracks were told apart (signal_kind.py): each
         # found coverage or methylation now, so every analysis measures it the right way.

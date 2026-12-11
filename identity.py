@@ -1,23 +1,20 @@
 """
-Who is making the request, and who is an administrator.
+Who is making the request.
 
 The Genome Browser keeps no accounts of its own. Behind the proxy it trusts
 the ``X-Suite-User`` header, which nginx sets after the portal's ``/api/check``
-confirms the session; the header names the signed-in member. Administrator
-status lives in the shared account directory — MoClo's ``users.is_admin``
-column — exactly as ``portal/directory.py`` reads it, so every tool agrees on
-who an administrator is and this module never keeps a copy.
+confirms the session; the header names the signed-in member.
 
-Both reads are read-only: ``is_admin`` opens ``moclo.db`` ``mode=ro`` through
-``db.open_moclo``, so this module can never write to another tool's store.
+The suite administrator is deliberately not looked up here: that account
+manages accounts and labs in the portal and has no extra rights in this
+module. What a member may do comes from their labs and their role in each
+(``labs_reader``, ``access``).
 """
 
-import sqlite3
 from typing import Optional
 
 from flask import request
 
-import db
 
 # The header the proxy sets to the signed-in member (see the design's
 # "Identity is proxy-trusted" convention). It is the only source of identity.
@@ -58,30 +55,3 @@ def require_member() -> str:
     if member is None:
         raise Unauthenticated('No signed-in member on the request')
     return member
-
-
-def is_admin(username: str) -> bool:
-    """
-    Whether this member is a suite administrator, from MoClo's ``users.is_admin``.
-
-    Reads the shared directory read-only, mirroring ``portal/directory.py``: an
-    older MoClo schema without the ``is_admin`` column, an unreachable store, a
-    missing account, or an empty username all read as not an administrator.
-    """
-    username = (username or '').strip()
-    if not username:
-        return False
-    conn = db.open_moclo()
-    if conn is None:
-        return False
-    try:
-        row = conn.execute('SELECT * FROM users WHERE username = ?', (username,)).fetchone()
-    except sqlite3.Error:
-        return False
-    finally:
-        conn.close()
-    if row is None:
-        return False
-    # Older MoClo releases have no is_admin column; absent reads as not an admin.
-    keys = row.keys()
-    return bool(row['is_admin']) if 'is_admin' in keys else False

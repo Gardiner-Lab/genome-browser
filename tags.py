@@ -246,10 +246,8 @@ def _seed_labs_seen(member: str):
     The lab names (casefolded) whose Seed Bank records this member sees: their
     own labs and the other labs of their chair groups, the Seed Bank's own rule
     (seed-bank app/records.py ``sees``); someone in no lab, their own records
-    (kept under ``user:<username>``). None for an administrator: everything.
+    (kept under ``user:<username>``). Being the suite administrator adds nothing.
     """
-    if identity.is_admin(member):
-        return None
     import labs_reader
     seen = set()
     for lab in labs_reader.labs_of(member):

@@ -39,7 +39,7 @@ def test_it_is_added_once_as_the_suites(setup):
     track = conn.execute('SELECT * FROM tracks WHERE genome_id = ?', (genome_id,)).fetchone()
     assert track['visibility'] == access.SUITE_VISIBILITY and track['track_status'] == 'ready'
     assert (root / 'genomes' / genome_id / 'reference.fasta').exists()
-    # Not again, even after an administrator deletes it.
+    # Not again, even after it is deleted.
     conn.execute('DELETE FROM tracks')
     conn.execute('DELETE FROM chrom_sizes')
     conn.execute('DELETE FROM reference_genomes')

@@ -10,7 +10,6 @@ import pytest
 
 import app as app_module
 import db
-import identity
 import labs_reader
 import tags
 import tracks
@@ -44,7 +43,6 @@ def seeded(tmp_path, monkeypatch):
     monkeypatch.setattr(labs_reader, 'chair_group_of', lambda lab: 'plant' if lab in ('labA', 'labS') else None)
     monkeypatch.setattr(labs_reader, 'labs_in_chair_group', lambda g: ['labA', 'labS'] if g == 'plant' else [])
     monkeypatch.setattr(labs_reader, 'lab_name', lambda lab: {'labA': 'Lab A', 'labS': 'Smith Lab', 'labB': 'Lab B'}.get(lab))
-    monkeypatch.setattr(identity, 'is_admin', lambda u: False)
     return {'client': application.test_client(), 'app': application, 'genome_id': genome_id,
             'own': own, 'suite': suite, 'data_root': data_root}
 

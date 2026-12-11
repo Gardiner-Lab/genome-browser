@@ -568,9 +568,9 @@ def help_html(static_prefix: str, prefix: str) -> str:
             <code>&gt;</code> line.</li>
         <li><b>Upload genome</b>. It belongs to your lab and is shared with your chair group.</li>
       </ol>
-      <p>An administrator can tick <b>Share with everyone in the suite</b> to make it a <i>suite
+      <p>A lab admin can tick <b>Share with everyone in the suite</b> to make it a <i>suite
          reference</i>: owned by no lab and seen by every member. Use this for the standard assemblies
-         everyone works with.</p>
+         everyone works with. The suite administrator manages accounts and has no extra rights here.</p>
     </section>
 
     <section id="track">
@@ -598,7 +598,7 @@ def help_html(static_prefix: str, prefix: str) -> str:
          (series <code>GSE…</code> and samples <code>GSM…</code>). Everyone who sees the track sees them, linked to
          the paper and to GEO; the track list shows the GEO series, and the search finds tracks by any of them.</p>
       <p><b>Removing a track.</b> <b>Details</b>, <b>Remove track…</b> takes it away for good, for everyone: its
-         file, tags and sharing. Only its own lab (or an administrator) can, and it cannot be undone, as the
+         file, tags and sharing. Only its own lab can (a suite track, a lab admin), and it cannot be undone, as the
          suite's backups do not keep track files. Notebook pages that link to it then say it is gone.</p>
       <h3>Marking a sequence: guides, primers, anything unlabelled</h3>
       <p><b>+ Mark a sequence</b> looks for a stretch of DNA everywhere on the genome, on both strands, and keeps
@@ -634,8 +634,8 @@ def help_html(static_prefix: str, prefix: str) -> str:
             <i>converting</i> under the list, then joins the list when ready; you can leave the page
             meanwhile.</td></tr>
       </table>
-      <p>Any of them may be gzipped. A track belongs to your lab; an administrator's track on a suite
-         genome is shared with everyone.</p>
+      <p>Any of them may be gzipped. A track belongs to your lab. On a suite genome a lab admin may tick
+         <b>Share with everyone in the suite</b> to add it as a suite track, seen by everyone.</p>
     </section>
 
     <section id="names">
@@ -669,7 +669,7 @@ def help_html(static_prefix: str, prefix: str) -> str:
       <ul>
         <li>A <b>genome</b> is seen by its lab's chair group, or just its lab if the lab is in none.
             A suite reference is seen by everyone.</li>
-        <li>A <b>track</b> is seen by its own lab. An administrator's track on a suite genome is seen by
+        <li>A <b>track</b> is seen by its own lab. A suite track on a suite genome is seen by
             everyone.</li>
         <li>Your <b>saved view</b> of each genome (where you were, which tracks) is yours alone.</li>
       </ul>
@@ -727,7 +727,7 @@ def about_html(static_prefix: str, prefix: str, version: str) -> str:
       <div class="help-cards">
         <div class="help-card">
           <h3>{_glyph(s, 'library')} Reference genomes</h3>
-          <p>An assembly uploaded as FASTA, by a lab for its chair group, or by an administrator for the
+          <p>An assembly uploaded as FASTA, by a lab for its chair group, or by a lab admin for the
              whole suite. It comes with Arabidopsis thaliana (TAIR10, with the Araport11 annotation) for
              everyone.</p>
         </div>
@@ -776,7 +776,8 @@ def about_html(static_prefix: str, prefix: str, version: str) -> str:
     <section id="sees">
       <h2>Who sees what</h2>
       <p>As in the rest of the suite: a genome is its lab's and its chair group's, a track is its lab's,
-         and suite references, with the tracks an administrator adds to them, are everyone's.</p>
+         and suite references, with the suite tracks lab admins add to them, are everyone's. Being the
+         suite administrator gives no extra rights here: that account manages accounts and labs.</p>
     </section>
 
     <section id="together">

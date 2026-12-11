@@ -7,7 +7,6 @@ import pytest
 
 import app as app_module
 import db
-import identity
 import labs_reader
 import primer_check
 import serving
@@ -104,7 +103,6 @@ def genome(tmp_path, monkeypatch):
                         lambda u: [{'lab_id': 'labA', 'lab': 'Lab A', 'role': 'member'}] if u == 'alice' else [])
     monkeypatch.setattr(labs_reader, 'chair_group_of', lambda lab: None)
     monkeypatch.setattr(labs_reader, 'labs_in_chair_group', lambda g: [])
-    monkeypatch.setattr(identity, 'is_admin', lambda u: False)
     return {'client': application.test_client(), 'id': genome_id, 'data_root': data_root,
             'unique': unique, 'repeat': repeat}
 

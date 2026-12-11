@@ -139,14 +139,11 @@ def register_tracks(app: Flask) -> None:
                 # a member learns nothing about genomes outside their reach.
                 return jsonify({'error': 'Reference genome not found'}), 404
 
-            # An administrator's track on a suite reference genome belongs to
-            # the suite too, and every member sees it; anyone else's track on
-            # it is their lab's, as on any genome.
-            if (genome['owner_lab'] == access.SUITE_OWNER
-                    and identity.is_admin(member)):
-                owner_lab = access.SUITE_OWNER
-            else:
-                owner_lab = labs_reader.current_lab(member)
+            # A track is the uploader's lab's; a lab admin may instead add it to
+            # a suite reference genome as a suite track, which every member sees.
+            owner_lab, refused = _track_owner(member, genome, request.form.get('suite_track'))
+            if refused:
+                return refused
             if not owner_lab:
                 return jsonify({
                     'error': 'You must belong to a lab to upload a track.',
@@ -200,10 +197,9 @@ def register_tracks(app: Flask) -> None:
             genome = _load_genome(conn, genome_id)
             if genome is None or not access.can_view_genome(member, genome, conn):
                 return jsonify({'error': 'Reference genome not found'}), 404
-            if genome['owner_lab'] == access.SUITE_OWNER and identity.is_admin(member):
-                owner_lab = access.SUITE_OWNER
-            else:
-                owner_lab = labs_reader.current_lab(member)
+            owner_lab, refused = _track_owner(member, genome, body.get('suite_track'))
+            if refused:
+                return refused
             if not owner_lab:
                 return jsonify({'error': 'You must belong to a lab to add a track.'}), 400
             chroms = _chrom_sizes(conn, genome['id'])
@@ -317,8 +313,8 @@ def register_tracks(app: Flask) -> None:
         Cell", "doi": "10.1016/j.cell.2012.10.054", "geo": "GSE39901"}``;
         ``null``/blank clears one. A DOI may be given as its doi.org address; a
         malformed DOI or GEO accession is refused (400) and nothing changes. The
-        owner lab's members (and administrators) change them; anyone else who
-        sees the track gets 403, and someone who does not, 404.
+        owner lab's members change them (a suite track's, a lab admin of any
+        lab); anyone else who sees the track gets 403, and someone who does not, 404.
         """
         member = identity.require_member()
         body = request.get_json(silent=True) or {}
@@ -341,7 +337,7 @@ def register_tracks(app: Flask) -> None:
             if track is None or not (access.can_view_track(member, track, conn)
                                      or access.is_owner_lab_member(member, track['owner_lab'])):
                 return jsonify({'error': 'Track not found'}), 404
-            if not (access.is_owner_lab_member(member, track['owner_lab']) or identity.is_admin(member)):
+            if not access.may_change(member, track['owner_lab']):
                 return jsonify({'error': "Only the track's own lab changes its details."}), 403
             if 'signal' in values and track['type'] != 'bigwig':
                 return jsonify({'error': 'Only a coverage track has a kind of signal.'}), 400
@@ -358,7 +354,7 @@ def register_tracks(app: Flask) -> None:
         """
         Remove a track for good: its row (and with it its shares and conversion
         jobs), its plasmid and Seed Bank tags, and its files. The owner lab's
-        members (and administrators) remove it, whatever its status; anyone else
+        members (a suite track's, a lab admin of any lab) remove it, whatever its status; anyone else
         who sees it gets 403, and someone who does not, 404. Notebook pages that
         link to it keep the link, which then says the track is gone.
         """
@@ -369,7 +365,7 @@ def register_tracks(app: Flask) -> None:
             track = _load_track(conn, track_id)
             if track is None or not _may_read_metadata(member, track, conn):
                 return jsonify({'error': 'Track not found'}), 404
-            if not (access.is_owner_lab_member(member, track['owner_lab']) or identity.is_admin(member)):
+            if not access.may_change(member, track['owner_lab']):
                 return jsonify({'error': "Only the track's own lab removes it."}), 403
             # A queued conversion's upload goes too; a running one is the worker's to tidy.
             scratch = [r['input_path'] for r in conn.execute(
@@ -1199,6 +1195,25 @@ def _track_body(track_id, name, track_type, owner_lab, chrom_check=None):
     if chrom_check:
         body['chrom_check'] = chrom_check
     return body
+
+
+def _track_owner(member: str, genome, suite_track):
+    """
+    The lab a new track on ``genome`` belongs to, as ``(owner_lab, refusal)``.
+
+    Normally the member's current lab (None when they are in no lab). Asked for
+    a suite track (``suite_track`` truthy), it is the suite's own: allowed only
+    on a suite reference genome and only to a lab admin of some lab, refused
+    otherwise with a response to return.
+    """
+    if str(suite_track or '').strip().lower() not in ('1', 'true', 'yes', 'on'):
+        return labs_reader.current_lab(member), None
+    if genome['owner_lab'] != access.SUITE_OWNER:
+        return None, (jsonify({'error': 'Only a track on a suite reference genome '
+                                        'can be shared with everyone in the suite.'}), 400)
+    if not access.may_manage_suite(member):
+        return None, (jsonify({'error': 'Only a lab admin can add a suite track.'}), 403)
+    return access.SUITE_OWNER, None
 
 
 def _initial_visibility(owner_lab: str) -> str:

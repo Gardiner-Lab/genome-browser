@@ -144,6 +144,12 @@
                 }
             })
             .catch(function () { /* the header just stays without a name */ });
+        // Whether to offer suite references and suite tracks: a lab admin of any lab may add them.
+        // Being the suite administrator gives nothing extra here.
+        fetch(API + '/me', { credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (rights) { state.maySuite = !!(rights && rights.suite_references); })
+            .catch(function () { state.maySuite = false; });
     }
 
     // ------------------------------------------------------------------
@@ -174,7 +180,7 @@
         if (!state.genomes.length) {
             list.replaceChildren(make('div', { class: 'gb-empty' }, [
                 make('strong', { text: 'No genomes yet.' }),
-                document.createTextNode(' A reference genome is added by uploading its FASTA. Ask your lab lead or an administrator to add the one you need.')
+                document.createTextNode(' A reference genome is added by uploading its FASTA. Ask your lab lead or lab admin to add the one you need.')
             ]));
             el('step-tracks').hidden = true;
             el('step-locus').hidden = true;
@@ -1154,7 +1160,7 @@
     function ownerNote() {
         var me = state.me;
         if (!me) { return ''; }
-        return me.lab ? 'It will belong to ' + me.lab + '.' : 'You are in no lab yet, so only a suite reference can be added.';
+        return me.lab ? 'It will belong to ' + me.lab + '.' : 'You are in no lab yet, so there is no lab for it to belong to.';
     }
 
     // Sends a form, reporting progress (0-100, then null while the server
@@ -1209,8 +1215,7 @@
         form.reset();
         form.querySelector('.gb-error').hidden = true;
         el('genome-owner').textContent = ownerNote();
-        el('suite-reference-row').hidden = !(state.me && state.me.is_admin);
-        if (state.me && state.me.is_admin && !state.me.lab) { form.elements.suite_reference.checked = true; }
+        el('suite-reference-row').hidden = !state.maySuite;
         dialog.showModal();
         form.elements.name.focus();
     }
@@ -1275,9 +1280,10 @@
         el('track-form').querySelector('.gb-error').hidden = true;
         el('track-files').value = '';
         el('track-genome-name').textContent = state.genome.name;
-        el('track-owner').textContent = state.genome.suite && state.me && state.me.is_admin
-            ? 'As an administrator, your tracks on a suite genome are shared with everyone.'
-            : ownerNote();
+        el('track-owner').textContent = ownerNote();
+        // A lab admin may add tracks to a suite genome as suite tracks, seen by everyone; unticked, they are the lab's.
+        el('track-suite-row').hidden = !(state.genome.suite && state.maySuite);
+        el('track-suite').checked = false;
         updateTrackButtons();
         el('track-dialog').showModal();
         el('track-browse').focus();
@@ -1359,6 +1365,7 @@
         data.append('citation', (el('track-citation').value || '').trim());
         data.append('doi', (el('track-doi').value || '').trim());
         data.append('geo', (el('track-geo').value || '').trim());
+        if (state.genome && state.genome.suite && el('track-suite').checked) { data.append('suite_track', 'true'); }
         data.append('file', row.file);
         row.bar.value = 0;
         setRow(row, 'uploading', []);
@@ -3332,9 +3339,8 @@
         if (!state.genome) { return; }
         el('motif-form').querySelector('.gb-error').hidden = true;
         el('motif-genome-name').textContent = state.genome.name;
-        el('motif-owner').textContent = state.genome.suite && state.me && state.me.is_admin
-            ? 'As an administrator, your tracks on a suite genome are shared with everyone.'
-            : ownerNote();
+        el('motif-owner').textContent = ownerNote();
+        el('motif-suite-row').hidden = !(state.genome.suite && state.maySuite);
         // Reopened while a search is still going: it carries on and says how it is doing; a second waits for it.
         el('motif-summary').hidden = !state.motifJob;
         el('motif-go').disabled = !!state.motifJob;
@@ -3363,7 +3369,8 @@
             experiment: el('motif-experiment').value,
             citation: el('motif-citation').value,
             doi: el('motif-doi').value,
-            geo: el('motif-geo').value
+            geo: el('motif-geo').value,
+            suite_track: !!(state.genome.suite && el('motif-suite').checked)
         }).then(function (body) {
             // Too much work to answer at once: it went to the worker's queue, so wait on it there.
             if (body && body.queued) {
@@ -3495,7 +3502,7 @@
             return li;
         }
         if (info.suite) {
-            rows.push(row('Everyone in the suite', s.kind === 'genome' ? 'a suite reference genome' : 'an administrator\'s track on a suite genome', null));
+            rows.push(row('Everyone in the suite', s.kind === 'genome' ? 'a suite reference genome' : 'a suite track on a suite genome', null));
         } else if (s.kind === 'genome') {
             info['default'].forEach(function (d) {
                 // The owner lab always sees it; its chair group, by default, can be taken away (and added back).

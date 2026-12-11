@@ -12,7 +12,6 @@ import pytest
 import access
 import app as app_module
 import db
-import identity
 import labs_reader
 
 
@@ -46,7 +45,6 @@ def world(tmp_path, monkeypatch):
     members = {'alice': 'labA', 'carol': 'labX', 'dave': 'labY'}
     lab_group = {'labA': 'cgA', 'labX': 'cgX', 'labY': 'cgX'}
     groups = {'cgA': ['labA'], 'cgX': ['labX', 'labY']}
-    monkeypatch.setattr(identity, 'is_admin', lambda u: False)
     monkeypatch.setattr(labs_reader, 'labs_of', lambda u: [
         {'lab_id': members[u], 'lab': members[u], 'role': 'member'}] if u in members else [])
     monkeypatch.setattr(labs_reader, 'chair_group_of', lambda lab: lab_group.get(lab))

@@ -9,7 +9,6 @@ import pytest
 import analysis
 import app as app_module
 import db
-import identity
 import labs_reader
 
 GFF = ('##gff-version 3\n'
@@ -66,7 +65,6 @@ def world(tmp_path, monkeypatch):
     conn.commit()
     conn.close()
     members = {'alice': 'labA', 'bob': 'labB'}
-    monkeypatch.setattr(identity, 'is_admin', lambda u: False)
     monkeypatch.setattr(labs_reader, 'labs_of', lambda u: [
         {'lab_id': members[u], 'lab': members[u], 'role': 'member'}] if u in members else [])
     monkeypatch.setattr(labs_reader, 'current_lab', lambda u: members.get(u))
