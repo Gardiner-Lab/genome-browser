@@ -9,6 +9,7 @@ and the project uses [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-11
 ### Changed
 - **The suite administrator has no extra rights in the Genome Browser.** That account is for managing
   accounts and labs in the suite portal. Here it sees and changes only what any account would: its own
