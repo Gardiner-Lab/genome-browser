@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.19.0] - 2026-12-12
 ### Changed
 - **The suite's icons in place of typed symbols.** Add a genome, Mark a sequence and Add tracks, the tick on the
   reference track, leaving a file out of an upload and opening a saved figure's notebook page show Trellis
