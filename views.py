@@ -502,7 +502,7 @@ def _browser_html(static_prefix: str) -> str:
             for its details.</li>
         <li><b>Double-click</b> a gene, or <b>Shift-drag</b> across any stretch, to select its sequence; then
             open it in the Sequence Editor, BLAST it, or download it as FASTA.</li>
-        <li>Your own data goes in with <b>+ Add tracks</b>, one file or many at once (or <b>+ Add a genome</b> for a new assembly).</li>
+        <li>Your own data goes in with <b><img class="tt-glyph" src="{static}/trellis/glyphs/add.svg" alt=""> Add tracks</b>, one file or many at once (or <b><img class="tt-glyph" src="{static}/trellis/glyphs/add.svg" alt=""> Add a genome</b> for a new assembly).</li>
       </ol>
       <div class="gb-guide-actions">
         <a class="tt-btn" href="{prefix}/help">Read the help</a>
@@ -519,7 +519,7 @@ def _browser_html(static_prefix: str) -> str:
           <span class="gb-actions">
             <button type="button" class="tt-btn" id="share-genome" hidden
                     title="See and change which labs see this genome">Share genome</button>
-            <button type="button" class="tt-btn" id="add-genome">+ Add a genome</button>
+            <button type="button" class="tt-btn" id="add-genome"><img class="tt-glyph" src="{static}/trellis/glyphs/add.svg" alt=""> Add a genome</button>
           </span>
         </div>
         <div id="genome-list" class="gb-genomes" role="group" aria-labelledby="step-genome-title"></div>
@@ -536,8 +536,8 @@ def _browser_html(static_prefix: str) -> str:
               <button type="button" class="gb-link" id="tracks-all">Select all</button>
               <button type="button" class="gb-link" id="tracks-none">Select none</button>
             </span>
-            <button type="button" class="tt-btn" id="mark-sequence">+ Mark a sequence</button>
-            <button type="button" class="tt-btn" id="add-track">+ Add tracks</button>
+            <button type="button" class="tt-btn" id="mark-sequence"><img class="tt-glyph" src="{static}/trellis/glyphs/add.svg" alt=""> Mark a sequence</button>
+            <button type="button" class="tt-btn" id="add-track"><img class="tt-glyph" src="{static}/trellis/glyphs/add.svg" alt=""> Add tracks</button>
           </span>
         </div>
         <div class="gb-search" id="track-search-row">

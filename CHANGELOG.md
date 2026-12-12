@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
+### Changed
+- **The suite's icons in place of typed symbols.** Add a genome, Mark a sequence and Add tracks, the tick on the
+  reference track, leaving a file out of an upload and opening a saved figure's notebook page show Trellis
+  Tools' own drawn icons rather than +, ✓, × and →,
+  and the help page shows the same ones. igv.js's own ⚙ track menu is unchanged.
 
 ## [0.18.0] - 2026-12-11
 ### Changed

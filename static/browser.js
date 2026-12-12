@@ -15,6 +15,10 @@
 
     var PREFIX = document.body.getAttribute('data-prefix') || '';
     var API = PREFIX + '/api';
+    // One of Trellis Tools' drawn icons (static/trellis/glyphs), sized to the text around it.
+    function glyph(name) {
+        return make('img', { class: 'tt-glyph', src: PREFIX + '/static/trellis/glyphs/' + name + '.svg', alt: '' });
+    }
     // The Sequence Editor, beside this tool in the suite (EDITOR_URL); unset, its button is hidden.
     var EDITOR = (document.body.getAttribute('data-editor') || '').replace(/\/$/, '');
 
@@ -375,7 +379,7 @@
         var rows = [];
         if (!words.length) {
             rows.push(make('li', { class: 'gb-sequence-row' }, [
-                make('span', { class: 'gb-dot', text: '✓', 'aria-hidden': 'true' }),
+                make('span', { class: 'gb-dot', 'aria-hidden': 'true' }, [glyph('check')]),
                 make('span', { text: 'Reference sequence and ruler: always shown' })
             ]));
         }
@@ -1303,13 +1307,13 @@
             row.bar = make('progress', { max: '100', value: '0', hidden: 'hidden' });
             row.msg = make('div', { class: 'gb-upload-msg' });
             row.remove = make('button', {
-                type: 'button', class: 'gb-upload-remove', title: 'Leave this file out', 'aria-label': 'Leave out ' + file.name, text: '×',
+                type: 'button', class: 'gb-upload-remove', title: 'Leave this file out', 'aria-label': 'Leave out ' + file.name,
                 onclick: function () {
                     state.uploads = state.uploads.filter(function (u) { return u !== row; });
                     row.li.remove();
                     updateTrackButtons();
                 }
-            });
+            }, [glyph('close')]);
             row.li = make('li', { class: 'gb-upload' }, [
                 row.name, make('span', {}, [row.status, row.remove]), row.meta, row.bar, row.msg
             ]);
@@ -3093,7 +3097,7 @@
                 return 'but the page with its code could not be made (' + err.message + ')';
             });
         }).then(function (codeNote) {
-            var link = make('a', { href: NOTEBOOK + '/#note=' + encodeURIComponent(page.id), target: '_blank', rel: 'noopener', text: 'Open the page →' });
+            var link = make('a', { href: NOTEBOOK + '/#note=' + encodeURIComponent(page.id), target: '_blank', rel: 'noopener' }, [document.createTextNode('Open the page '), glyph('external')]);
             var done = el('figure-done');
             done.replaceChildren(document.createTextNode('Saved to your Lab Notebook, under today: “' + title + '”' +
                 (codeNote ? ', ' + codeNote : '') + '. '), link);

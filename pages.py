@@ -196,7 +196,7 @@ def help_html(static_prefix: str, prefix: str) -> str:
             you like, a <b>note</b> saying what it shows.</li>
         <li><b>Save to Lab Notebook</b> makes a new page <b>under today</b> in your notebook, with the
             picture, a line saying which genome, position and tracks it shows, your note, and the figure as
-            an <b>SVG</b> file. <b>Open the page →</b> takes you there.</li>
+            an <b>SVG</b> file. <b>Open the page {_glyph(s, 'external')}</b> takes you there.</li>
       </ol>
       <p><b>Every figure saved to the notebook gets a page under it: How to make it again.</b> It lists the inputs, each a
          link that downloads the track under the name the code uses, the software to install, and the code, with its files
@@ -560,7 +560,7 @@ def help_html(static_prefix: str, prefix: str) -> str:
     <section id="genome">
       <h2>Adding a genome</h2>
       <ol class="steps">
-        <li>On <b>Choose what to show</b>, click <b>+ Add a genome</b>.</li>
+        <li>On <b>Choose what to show</b>, click <b>{_glyph(s, 'add')} Add a genome</b>.</li>
         <li>Give it a <b>name</b> people will recognise (<i>Arabidopsis thaliana Col-0 (TAIR10)</i>) and the
             <b>assembly</b> identifier (<i>TAIR10</i>).</li>
         <li>Choose the <b>FASTA</b> file: <code>.fa</code>, <code>.fasta</code>, <code>.fna</code> or
@@ -576,11 +576,11 @@ def help_html(static_prefix: str, prefix: str) -> str:
     <section id="track">
       <h2>Adding tracks</h2>
       <ol class="steps">
-        <li>Choose the genome first, then click <b>+ Add tracks</b>.</li>
+        <li>Choose the genome first, then click <b>{_glyph(s, 'add')} Add tracks</b>.</li>
         <li><b>Drop the files</b> on the box, or <b>choose files</b>: one, or a whole experiment's worth at
             once. Each gets a row.</li>
         <li>Each row's <b>name</b> starts as the file's name; change it to say what the track is
-            (<i>RNA-seq, root, 6 h ABA, rep 2</i>). <b>×</b> leaves a file out. A file the browser
+            (<i>RNA-seq, root, 6 h ABA, rep 2</i>). <b>{_glyph(s, 'close')}</b> leaves a file out. A file the browser
             doesn't take is marked and skipped.</li>
         <li><b>Upload</b>. The files go one after another, each with its own progress and result:
             <i>Added</i>, <i>Added, converting</i>, or <i>Refused</i> with the reason. Keep the window
@@ -601,7 +601,7 @@ def help_html(static_prefix: str, prefix: str) -> str:
          file, tags and sharing. Only its own lab can (a suite track, a lab admin), and it cannot be undone, as the
          suite's backups do not keep track files. Notebook pages that link to it then say it is gone.</p>
       <h3>Marking a sequence: guides, primers, anything unlabelled</h3>
-      <p><b>+ Mark a sequence</b> looks for a stretch of DNA everywhere on the genome, on both strands, and keeps
+      <p><b>{_glyph(s, 'add')} Mark a sequence</b> looks for a stretch of DNA everywhere on the genome, on both strands, and keeps
          what it finds as a track of its own. It is the way to show things the gene annotation does not name:
          CRISPR guides, primer binding sites, an enzyme site, a motif.</p>
       <ol class="steps">
